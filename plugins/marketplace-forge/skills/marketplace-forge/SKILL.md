@@ -58,24 +58,34 @@ into a body.
 
 The path table itself is sc-compose's (§5, above). The *strategy* on top of it:
 
-1. **Canonical body in the shared tree.** Author once under
-   `.agents/skills/<name>/` (and `.agents/agents/` for agent prompts). Shared
-   dirs are the only place a single copy can serve more than one harness.
-2. **Add a per-harness dir ONLY where the harness does not read the shared
-   one.** Known requirements: Claude Code `.claude/skills/`, Cursor
-   `.cursor/skills/`. Codex reads **both** `.agents/skills/` and
-   `.codex/skills/` — prefer `.agents/skills/` and skip the copy.
+1. **Canonical body lives once**, in the repo, under `.agents/skills/<name>/`
+   (and `.agents/agents/`). That is the source of truth that copies are generated
+   from.
+2. **Per-harness copies are mandatory where the harness does not read the shared
+   tree — which is most of them.** Measured 2026-12-01 by planting a
+   uniquely-named probe skill in each tier and asking the harness to enumerate
+   its own skills:
+
+   | Harness | `.agents/skills/` | per-harness dir |
+   |---|---|---|
+   | Codex CLI 0.172.0 | **read** | `.codex/skills/` also read |
+   | Claude Code 2.1.333 | **NOT read** | `.claude/skills/` read |
+   | Hermes | n/a | no copy: register `skills.external_dirs` |
+   | Cursor | unverified (agent login required) | `.cursor/skills/` |
+   | opencode | unverified (not installed on this host) | `.opencode/skills/` |
+
+   Claude's result is the one that kills the "shared tree serves everything"
+   assumption: in a 25-skill enumeration `probe-claude` appeared and
+   `probe-shared` did not.
 3. **Hermes gets no copy at all.** Register the shared directory in the
    profile's `skills.external_dirs` (`references/hermes-marketplace.md`). A
    copied bundle is a snapshot; `external_dirs` tracks the master.
 4. **Never ship two copies into one discovery dir**, and never rely on a flat
    fallback (`§5.2`: there is none).
 
-Open verification gap, stated rather than assumed: whether Claude Code, Cursor
-and opencode natively read `.agents/skills/` is **not verified** as of
-2026-12-01. Only Codex is probe-verified. Until each is tested the same way
-(unique probe skill + ask the harness to enumerate), treat the shared tree as
-authoritative for storage and per-harness copies as the safe default.
+Consequence for the installer: generated copies are per-harness artifacts, so
+the install lock must record them per path (sc-sha) — otherwise an upgrade can
+neither refresh a copy nor tell it apart from a local edit.
 
 ## Model strategy — canonical ids, resolved per harness
 
