@@ -1,40 +1,9 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "sc-meta-skill",
-  "description": "The forge marketplace: skill-forge (authoring), marketplace-forge (plugin packaging), npx-forge (npx distribution), for Claude Code / Codex / Cursor / Hermes.",
-  "owner": {
-    "name": "randlee"
-  },
+  "owner": { "name": "randlee" },
   "plugins": [
-    {
-      "name": "skill-forge",
-      "description": "Create multi-agent skills following the skills/agents architecture, from a curated reference library.",
-      "author": {
-        "name": "randlee"
-      },
-      "category": "workflow",
-      "source": "./plugins/skill-forge",
-      "homepage": "https://github.com/randlee/sc-meta-skill"
-    },
-    {
-      "name": "marketplace-forge",
-      "description": "Package skills and agents as marketplace plugins across Claude Code / Codex / Cursor / Hermes.",
-      "author": {
-        "name": "randlee"
-      },
-      "category": "workflow",
-      "source": "./plugins/marketplace-forge",
-      "homepage": "https://github.com/randlee/sc-meta-skill"
-    },
-    {
-      "name": "npx-forge",
-      "description": "Package skills as npx-installable packages: the npx loader model, scope flags, and per-agent target paths.",
-      "author": {
-        "name": "randlee"
-      },
-      "category": "workflow",
-      "source": "./plugins/npx-forge",
-      "homepage": "https://github.com/randlee/sc-meta-skill"
-    }
+    { "name": "skill-forge", "source": "./plugins/skill-forge" },
+    { "name": "marketplace-forge", "source": "./plugins/marketplace-forge" },
+    { "name": "npx-forge", "source": "./plugins/npx-forge" }
   ]
 }

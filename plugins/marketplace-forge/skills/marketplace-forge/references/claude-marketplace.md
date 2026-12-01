@@ -1,87 +1,66 @@
 # Claude Code Marketplace — reference
 
-Verified via live repos (`randlee/process-porn`, `randlee/atm-bd-orchestration`)
-and the `multi-harness-skill-package` defining doc. A **marketplace** is a repo;
-a **plugin** is a folder carrying a `.claude-plugin/plugin.json` manifest.
+Authoritative modern format: `.claude-plugin/marketplace.json` (catalog) +
+`.claude-plugin/plugin.json` (per-plugin manifest). Source: Claude Code plugin
+docs (`code.claude.com/docs/en/plugins/`).
 
-## Two-layer model
+A **marketplace** is a repo/dir whose root holds `.claude-plugin/marketplace.json`;
+a **plugin** is a folder carrying its own `.claude-plugin/plugin.json`.
 
-| Layer | File | Role |
-|---|---|---|
-| Marketplace catalog | `<repo>/.claude-plugin/marketplace.json` | lists installable plugins |
-| Plugin manifest | `plugins/<name>/.claude-plugin/plugin.json` | one plugin = one folder |
+## `marketplace.json` — minimum
 
-## Plugin manifest — `plugin.json`
-
-```json
-{
-  "name": "my-plugin",
-  "description": "One-line capability statement.",
-  "version": "1.0.0",
-  "author": { "name": "randlee", "url": "https://github.com/randlee" },
-  "repository": "https://github.com/org/repo",
-  "license": "MIT",
-  "homepage": "https://github.com/org/repo",
-  "keywords": ["skill", "category"],
-  "skills": "./skills/",
-  "commands": "./skills/my-skill/commands/",
-  "hooks": {
-    "SessionStart": [
-      { "matcher": "", "hooks": [ { "type": "command", "command": "..." } ] }
-    ]
-  }
-}
-```
-
-Key fields:
-- `skills` — dir pointer to bundled skills (`./skills/`).
-- `commands` — dir of slash-command files.
-- `hooks` — session lifecycle injection (SessionStart, etc.).
-- SKILL.md frontmatter carries `allowed-tools`, `compatible-with`, `tags`.
-
-## Marketplace catalog — `marketplace.json`
+Required: `name`, `owner.name`, and a `plugins[]` array. Each entry requires
+`name` + `source`.
 
 ```json
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "my-marketplace",
-  "description": "...",
   "owner": { "name": "randlee" },
   "plugins": [
-    {
-      "name": "my-plugin",
-      "description": "...",
-      "author": { "name": "randlee" },
-      "category": "workflow",
-      "source": "./plugins/my-plugin",
-      "homepage": "https://github.com/org/repo"
-    }
+    { "name": "my-plugin", "source": "./plugins/my-plugin" }
   ]
 }
 ```
 
-`source` is a `./`-prefixed path relative to the marketplace root, pointing at
-the plugin folder. A single repo can list multiple plugins.
+- `source` is a `./`-prefixed path relative to the marketplace root (the dir
+  holding `.claude-plugin/`); it must not contain `..`.
+- Optional: top-level `description`; per-entry `description`, `author`,
+  `category`, `homepage`.
+- Remote sources (`github`, `git-subdir`, `url`, `npm`, `archive`) exist for
+  plugins that live outside the marketplace repo — not needed for the minimum.
+
+## `plugin.json` — minimum
+
+Only `name` is required. Everything else is optional (components under the
+standard layout are auto-scanned). Set `version` + `description` to avoid
+`claude plugin validate` warnings.
+
+```json
+{
+  "name": "my-plugin",
+  "version": "0.1.0",
+  "description": "One-line capability statement."
+}
+```
+
+`skills/`, `commands/`, `agents/`, and `hooks/` at the plugin root are
+discovered automatically; add a `skills` (or `commands`) field only to point
+at a non-default directory. `$schema`, `repository`, `homepage`, `license`,
+`keywords`, `author` are metadata — never required.
 
 ## Install
 
 ```
-/plugin marketplace add <owner>/<repo>
+claude plugin marketplace add <owner>/<repo>    # or ./local-dir, or URL
+claude plugin install <entry-name>@<marketplace-name>
 ```
 
-## SKILL.md frontmatter (Claude Code)
+## Validate
 
-```yaml
----
-name: my-skill
-description: "..."          # critical: Claude selects among 100+ skills by this
-allowed-tools: [Bash, Read, Grep]   # optional tool gating
-tags: [category, topic]
----
+```
+claude plugin validate ./my-marketplace    # --strict to fail on warnings
 ```
 
-## Notes
-
-- `$schema` pins the marketplace JSON schema for editor validation.
-- The marketplace name and a plugin name need not match; a marketplace can
-  host several plugins.
+`claude plugin validate` is authoritative. The marketplace entry `name` must
+equal the plugin's `plugin.json` `name`, or install fails with
+`Plugin "<manifest-name>" not found in marketplace "<marketplace>"`.

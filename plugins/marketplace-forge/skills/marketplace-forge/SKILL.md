@@ -40,11 +40,10 @@ or a single Hermes-only skill with no plugin packaging.
 | Document | Governs |
 |---|---|
 | `references/marketplace-registration.md` | per-platform create + minimum registration requirements |
-| `references/MARKETPLACE-INFRASTRUCTURE.md` | the full Claude Code registry.json infrastructure guide (copied verbatim) |
-| `references/claude-marketplace.md` | Claude Code `.claude-plugin/` manifest + `marketplace.json` |
-| `references/codex-marketplace.md` | Codex `.codex-plugin/` manifest + `marketplace.json` |
+| `references/claude-marketplace.md` | Claude Code `.claude-plugin/` manifest + `marketplace.json` (modern format) |
+| `references/codex-marketplace.md` | Codex `.codex-plugin/` manifest, repo skill tiers, custom-agent TOML, `marketplace.json` |
 | `references/cursor-marketplace.md` | Cursor `.cursor/` config dirs |
-| `references/hermes-marketplace.md` | Hermes skills dir + sc-dolt registry landing |
+| `references/hermes-marketplace.md` | Hermes external_dirs registration, agents, sc-dolt landing |
 
 Read the reference for the harness you are targeting; do not inline its fields
 into a body.
@@ -66,9 +65,10 @@ The D1–D5 dependency model and the thin-adapter rule are defined in
 minimums differ per platform — `references/marketplace-registration.md` is the
 full matrix. In brief:
 
-- **Claude Code** — a repo with a catalog: `.claude-plugin/marketplace.json`
-  (live-repo format) or the fuller `docs/registries/nuget/registry.json`
-  (infra-guide format); register via `/plugin marketplace add owner/repo`.
+- **Claude Code** — a repo with a catalog `.claude-plugin/marketplace.json`
+  (`name` + `owner` + `plugins[{name, source}]`); each plugin carries its own
+  `.claude-plugin/plugin.json` (`name` only required); register via
+  `/plugin marketplace add owner/repo`.
 - **Codex** — `marketplace.json` + `.codex-plugin/plugin.json` per plugin;
   register via `codex plugin marketplace add owner/repo`.
 - **Cursor** — no marketplace; a `.cursor/` tree in-repo, no registration.
@@ -95,10 +95,9 @@ full matrix. In brief:
 2. **Omitting `source`** in the catalog — the plugin won't resolve.
 3. **Version drift** between `plugin.json` and SKILL.md frontmatter.
 4. **Assuming Cursor has a `plugin.json`** — it reads `.cursor/` dirs, no manifest.
-5. **Mixing the two Claude Code models** — `.claude-plugin/marketplace.json`
-   (live repos) vs `docs/registries/nuget/registry.json` (infra guide). Pick
-   one per marketplace; shipping both risks the discovery protocol resolving
-   the wrong one.
+5. **Entry name ≠ manifest name** — the `marketplace.json` entry `name` and
+   the plugin's `plugin.json` `name` must match, or install fails with
+   `Plugin "<manifest-name>" not found in marketplace "<marketplace>"`.
 
 ## Verification
 
@@ -107,5 +106,12 @@ full matrix. In brief:
 - [ ] `marketplace.json` lists the plugin; `source` resolves to the plugin dir
 - [ ] `version` in lockstep across all manifests + frontmatter
 - [ ] Each target harness installs AND loads the plugin once
+- [ ] Agent manifests validate before write: Codex TOML has `name` + `description`
+      + `developer_instructions` (an invalid file fails SILENTLY); Hermes agents
+      are `<name>.md` + optional `<name>.schema.json`
+- [ ] Hermes installs registered `skills.external_dirs`, not just files on disk
+- [ ] Install lock written and verified (sc-sha per-file `sc_sha` + aggregate)
+- [ ] Verified by EFFECT, not by files written: resolve one skill by name in each
+      harness. A negative probe only counts if the probe can return a positive.
 - [ ] (If standing up a marketplace) the per-platform create/register minimums
       in `references/marketplace-registration.md` are met

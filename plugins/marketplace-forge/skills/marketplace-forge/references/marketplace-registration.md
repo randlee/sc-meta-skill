@@ -6,39 +6,15 @@ makes a consumer able to add/install it.
 
 ## Claude Code
 
-Two models coexist. Know which one you are targeting.
-
-### Model A — `.claude-plugin/marketplace.json` (live-repo format)
-
-Used by the live repos (process-porn, atm-bd-orchestration). A marketplace is
-a repo whose root `.claude-plugin/marketplace.json` lists plugins.
+Modern format only: `.claude-plugin/` (see `claude-marketplace.md`).
 
 **Create (minimum):**
-- `.claude-plugin/marketplace.json` — `name`, `owner{name}`, `plugins[]`.
-- One plugin folder per plugin: `plugins/<name>/.claude-plugin/plugin.json`
-  with `name`, `description`, `version`.
+- `.claude-plugin/marketplace.json` — `name`, `owner.name`, `plugins[]`.
+- Per plugin: `<dir>/.claude-plugin/plugin.json` with `name` (+ `version`,
+  `description` to avoid warnings). Entry `name` must equal the manifest `name`.
 
 **Register (minimum):**
 - Publish the repo; consumer runs `/plugin marketplace add owner/repo`.
-
-### Model B — `docs/registries/nuget/registry.json` (infrastructure guide)
-
-The fuller registry model (see `MARKETPLACE-INFRASTRUCTURE.md`). Claude Code
-discovers the registry at
-`raw.githubusercontent.com/owner/repo/{main,master}/docs/registries/nuget/registry.json`,
-then falls back to GitHub Pages.
-
-**Create (minimum required `registry.json` fields):**
-- Root: `version`, `generated`, `repo`, `marketplace`, `packages`, `metadata`,
-  `versionCompatibility`.
-- `marketplace`: `name`, `version`, `status`, `url`.
-- Each `packages[name]`: `name`, `version`, `status`, `tier`, `description`,
-  `github`, `repo`, `path`, `readme`, `license`, `author`, `tags`, `artifacts`,
-  `dependencies`, `changelog`, `lastUpdated`, `dependents`.
-
-**Register (minimum):**
-- A GitHub repo with the registry committed (raw URLs serve it — no extra
-  infra needed); consumer runs `/plugin marketplace add owner/repo`.
 
 ## Codex
 
@@ -90,8 +66,48 @@ then falls back to GitHub Pages.
 
 | Platform | Marketplace artifact | Register command |
 |---|---|---|
-| Claude Code (A) | `.claude-plugin/marketplace.json` | `/plugin marketplace add owner/repo` |
-| Claude Code (B) | `docs/registries/nuget/registry.json` | `/plugin marketplace add owner/repo` |
+| Claude Code | `.claude-plugin/marketplace.json` | `/plugin marketplace add owner/repo` |
 | Codex | `marketplace.json` | `codex plugin marketplace add owner/repo` |
 | Cursor | `.cursor/` tree | none (repo-local) |
 | Hermes | SKILL.md + frontmatter | sc-dolt + curator |
+
+## Install lock — per-file identity (sc-sha)
+
+Any installer that writes plugin files into a repo must record what it wrote, or
+upgrades cannot tell "unchanged" from "locally edited". The contract is **sc-sha**
+(`randlee/sc-compose`, `crates/sc-sha`, v1.9.0):
+
+- Per file: one hex sha256 of the file's **normalized text**, keyed by
+  repo-relative path.
+- Normalization: CRLF and bare CR → LF; a decoded BOM is preserved; all other
+  Unicode preserved. Input must be strict UTF-8 — anything else is an error,
+  not a hash.
+- Aggregate: sha256 over the sorted `path:sha256` lines, newline-joined.
+
+Existing shape to match (`sc-compose/.cursor/atm-bd-install.json`):
+
+```json
+{
+  "version": "0.20.1",
+  "commit": "c4294d70…",
+  "source": { "ref": "bundled", "manifest_aggregate": "f94487c7…" },
+  "files": [ { "path": ".cursor/skills/x/SKILL.md", "sc_sha": "bd5a87a6…" } ]
+}
+```
+
+File states, in dolt's vocabulary: `ok`, `modified`, `missing`, `unreadable`,
+`extra`. Upgrade replaces `ok`, removes dropped files only when `ok`, refuses
+`modified` unless `--overwrite`, never touches `extra`.
+
+Why normalization matters: hashing raw bytes (plain `sha256sum`) makes every
+Windows checkout read as `modified`, so the installer either refuses to upgrade
+untouched files or clobbers them under `--overwrite`.
+
+Call the library, do not reimplement: `pip install sc-sha` (1.9.0, maturin,
+module `sc_sha._native`); Go via
+`github.com/randlee/sc-compose/bindings/sc-sha-go` (UniFFI — needs the release
+bundle, `go get` alone is insufficient); Rust via the `sc-sha` crate.
+
+Lock lives in the installed repo. The per-machine registry (which repos, which
+plugins, which harnesses) stays out of the repo — same reason the Dolt username
+lives in gitignored `.beads/.env`, not committed `metadata.json`.

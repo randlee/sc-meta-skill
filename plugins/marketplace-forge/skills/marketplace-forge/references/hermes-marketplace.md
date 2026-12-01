@@ -1,8 +1,8 @@
 # Hermes — reference
 
-Hermes has no plugin marketplace manifest. Skills load from
-`~/.hermes/profiles/<profile>/skills/<category>/<name>/SKILL.md`. The adapter
-is the **frontmatter**, not a manifest file.
+Hermes has no plugin marketplace manifest. The adapter is **config plus
+frontmatter**, not a manifest file — and unlike every other harness, part of
+the surface lives outside the repo (see Registration, below).
 
 ## Layout
 
@@ -13,6 +13,60 @@ is the **frontmatter**, not a manifest file.
   scripts/              # helpers
   templates/            # templates
 ```
+
+## Registration is config, not convention
+
+A skill directory on disk does nothing until the profile is told to look at it.
+`~/.hermes/profiles/<profile>/config.yaml`:
+
+```yaml
+skills:
+  external_dirs:                      # repo masters, read-only to the curator
+    - ~/github/hendrix/skills
+    - ~/github/hendrix/<profile>/skills
+  create_dir: /Users/<user>/github/hendrix/<profile>/skills   # where NEW skills are written
+```
+
+Discovery tiers, highest precedence first:
+
+```
+1. ~/.hermes/profiles/<profile>/skills/<...>/SKILL.md   profile bundle (curator-writable)
+2. skills.external_dirs, in order                        repo masters
+3. ~/.hermes/skills/<...>/SKILL.md                       built-ins shipped with Hermes
+```
+
+Consequences that bite:
+
+- A repo master that is **not** listed in `external_dirs` is invisible. Copying
+  files into the repo and calling it installed is the classic false positive:
+  `install --hermes` must register the path or nothing loads.
+- `create_dir` must point at the repo master, never at the bundle, or newly
+  authored skills live and die on one machine.
+- Verification is by effect: resolve one installed skill by name
+  (`skill_view(<name>)`). A directory full of `SKILL.md` proves nothing.
+
+## Agents and model
+
+```
+~/.hermes/agents/<name>.md             YAML frontmatter `description:`, body = system prompt
+~/.hermes/agents/<name>.schema.json    OPTIONAL sibling: JSON Schema for the agent's arguments
+```
+
+The schema is a **sibling file**, not a frontmatter key. Agents are
+machine-scoped: installing one from a repo writes outside `--dest`, unlike
+Claude/Codex/Cursor plugin installs. Say so in installer output.
+
+Model is **profile-level**, not per-agent — `~/.hermes/profiles/<profile>/config.yaml`:
+
+```yaml
+model:
+  default: <provider>/<model>
+  provider: <provider>
+```
+
+So a "per-harness model" requirement maps to: Codex → `model` in
+`.codex/agents/<name>.toml`; Hermes → the profile's `model:` block; Claude →
+agent frontmatter; and no per-agent model exists on Hermes at all.
 
 ## SKILL.md frontmatter (Hermes)
 

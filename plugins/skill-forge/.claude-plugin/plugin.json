@@ -1,27 +1,5 @@
 {
   "name": "skill-forge",
-  "description": "skill-forge: create multi-agent skills following the skills/agents architecture, across Claude Code / Codex / Cursor / Hermes, from a curated reference library.",
   "version": "0.1.0",
-  "author": {
-    "name": "randlee",
-    "url": "https://github.com/randlee"
-  },
-  "repository": "https://github.com/randlee/sc-meta-skill",
-  "license": "MIT",
-  "homepage": "https://github.com/randlee/sc-meta-skill",
-  "keywords": [
-    "skill-forge",
-    "skills",
-    "agents",
-    "multi-agent",
-    "plugins",
-    "marketplace",
-    "cross-harness",
-    "dependencies",
-    "claude",
-    "codex",
-    "cursor",
-    "hermes"
-  ],
-  "skills": "./skills/"
+  "description": "Create multi-agent skills following the skills/agents architecture, from a curated reference library."
 }
