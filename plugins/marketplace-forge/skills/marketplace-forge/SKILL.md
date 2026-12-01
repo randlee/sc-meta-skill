@@ -45,6 +45,12 @@ or a single Hermes-only skill with no plugin packaging.
 | `references/cursor-marketplace.md` | Cursor `.cursor/` config dirs |
 | `references/hermes-marketplace.md` | Hermes external_dirs registration, agents, sc-dolt landing |
 
+**Canonical path table for every harness** — runtime dirs, shared `.agents/`
+dirs, probe order — is NOT restated here. It lives in one place:
+`sc-compose/docs/architecture.md` §5 "Resolver Path Policy (FR-5)" and
+`docs/requirements.md` FR-5. Packaging (this skill) and resolution (sc-compose)
+are separate layers; duplicating the table here is how the two drift apart.
+
 Read the reference for the harness you are targeting; do not inline its fields
 into a body.
 
