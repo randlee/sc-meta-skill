@@ -54,6 +54,44 @@ are separate layers; duplicating the table here is how the two drift apart.
 Read the reference for the harness you are targeting; do not inline its fields
 into a body.
 
+## Placement strategy — one body, minimum copies
+
+The path table itself is sc-compose's (§5, above). The *strategy* on top of it:
+
+1. **Canonical body in the shared tree.** Author once under
+   `.agents/skills/<name>/` (and `.agents/agents/` for agent prompts). Shared
+   dirs are the only place a single copy can serve more than one harness.
+2. **Add a per-harness dir ONLY where the harness does not read the shared
+   one.** Known requirements: Claude Code `.claude/skills/`, Cursor
+   `.cursor/skills/`. Codex reads **both** `.agents/skills/` and
+   `.codex/skills/` — prefer `.agents/skills/` and skip the copy.
+3. **Hermes gets no copy at all.** Register the shared directory in the
+   profile's `skills.external_dirs` (`references/hermes-marketplace.md`). A
+   copied bundle is a snapshot; `external_dirs` tracks the master.
+4. **Never ship two copies into one discovery dir**, and never rely on a flat
+   fallback (`§5.2`: there is none).
+
+Open verification gap, stated rather than assumed: whether Claude Code, Cursor
+and opencode natively read `.agents/skills/` is **not verified** as of
+2026-12-01. Only Codex is probe-verified. Until each is tested the same way
+(unique probe skill + ask the harness to enumerate), treat the shared tree as
+authoritative for storage and per-harness copies as the safe default.
+
+## Model strategy — canonical ids, resolved per harness
+
+Model strings do not travel between harnesses. Strategy:
+
+1. Name the **capability tier** the agent needs (deep reasoning / standard /
+   fast scan), not a vendor id, in the skill body.
+2. Resolve that tier to each harness's **full canonical id** at install time
+   (`skill-forge/references/harness-capability-matrix.md` carries the verified
+   forms).
+3. Never write a short alias: on Codex, `model = "luna"` warns
+   (fallback metadata) and then fails at run time with
+   `The 'luna' model is not supported when using Codex with a ChatGPT account`.
+   `gpt-6-luna` works. A manifest with a bare alias loads and then breaks —
+   the worst failure mode.
+
 ## Packaging model (consumed from skill-forge)
 
 The D1–D5 dependency model and the thin-adapter rule are defined in
