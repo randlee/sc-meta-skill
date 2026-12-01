@@ -102,6 +102,37 @@ Model strings do not travel between harnesses. Strategy:
    `gpt-6-luna` works. A manifest with a bare alias loads and then breaks —
    the worst failure mode.
 
+## Install contract — what an installer must do
+
+An installer (`atm-bd install <plugin> --claude/--codex/--cursor/--opencode/--hermes/--all --dest <repo>`)
+turns a plugin manifest into files a harness actually loads. Order matters; every step is verifiable.
+
+1. **Read the plugin manifest** — name, version, per-harness file list, agents, docs. The installer knows no
+   plug-in names: a plug-in is data (wheel entry point), never a branch in the installer.
+2. **Validate before writing.** Parse every agent manifest and assert required keys (Codex TOML:
+   `name` + `description` + `developer_instructions`). Resolve model strings to **canonical ids** for that
+   harness (Codex `gpt-6-luna`, never `luna`). Fail loudly — a bad Codex manifest is ignored silently at
+   load, so the installer is the only place a typo can be caught.
+3. **Write files to the right tier** (table in Placement strategy above):
+   - canonical body → `.agents/skills/<name>/`
+   - Claude → `.claude/skills/<name>/` + `.claude/agents/<agent>.md`
+   - Cursor → `.cursor/skills/<name>/`
+   - Codex → `.agents/skills/` (shared, sufficient) and/or `.codex/skills/`; agents **only** as
+     `.codex/agents/<agent>.toml`
+   - Hermes → **no copy**: register the shared directory in the profile's `skills.external_dirs`; agents go to
+     `~/.hermes/agents/<agent>.md` (+ optional `<agent>.schema.json`), which is outside `--dest`
+4. **Write the lock** in the installed repo: per-file `sc_sha` over normalized text + sorted
+   `path:sha256` aggregate (`references/marketplace-registration.md`).
+5. **Record the machine registry** (plug-in, repo, harnesses, version) — outside the repo.
+6. **Verify by effect, not by file count**: ask each installed harness to enumerate its own skills and
+   confirm this plug-in's names appear. Files on disk prove nothing — that is the exact false positive that
+   let a stale setup look installed.
+7. **Upgrade** uses the lock alone: `ok` → replace, dropped-and-`ok` → remove, `modified` → refuse unless
+   `--overwrite`, `extra` → never touch. Second run with no version change must write nothing.
+
+Defaults: `--all` when no harness flag is given; a plug-in that needs another wheel declares the dependency
+(hexide-bd requires atm-bd) rather than copying it.
+
 ## Packaging model (consumed from skill-forge)
 
 The D1–D5 dependency model and the thin-adapter rule are defined in
